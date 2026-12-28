@@ -1,6 +1,7 @@
 from enum import Enum
 from typing import Dict, Union, Tuple, List
 from hdlConvertorAst.hdlAst._bases import iHdlObj,iHdlObjWithName
+from hdlConvertorAst.hdlAst._expr import HdlValueInt
 
 HdlTypeStr = str
 # Verilog real
@@ -85,14 +86,18 @@ class HdlTypeBitsDef(iHdlTypeDef):
             return self.lsb - self.msb
 
     def __hash__(self):
-        return hash((self.msb, self.lsb, self.signed, self.is_bigendian))
+        # HdlValueInt compares equal to its underlying raw value. Keep
+        # the range hash consistent when callers mix these bound forms.
+        msb = self.msb.val if isinstance(self.msb, HdlValueInt) else self.msb
+        lsb = self.lsb.val if isinstance(self.lsb, HdlValueInt) else self.lsb
+        return hash((msb, lsb, self.signed, self.bit_order_bigendian))
 
     def __eq__(self, other):
         return isinstance(other, HdlTypeBitsDef) and (
             self.msb == other.msb
             and self.lsb == other.lsb
             and self.signed == other.signed
-            and self.is_bigendian == other.is_bigendian)
+            and self.bit_order_bigendian == other.bit_order_bigendian)
 
 
 class HdlClassType(Enum):
