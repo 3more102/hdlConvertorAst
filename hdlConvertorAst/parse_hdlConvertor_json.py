@@ -3,7 +3,7 @@ import json
 from hdlConvertorAst import hdlAst
 from hdlConvertorAst.hdlAst import HdlContext, CodePosition, HdlOpType,\
     HdlDirection, HdlStmBlockJoinType, HdlValueInt, HdlValueId, HdlStmCase, HdlStmCaseType,\
-    NON_INSTANCIABLE_NODES, HdlStmProcessTriggerConstrain
+    NON_INSTANCIABLE_NODES, HdlStmProcessTriggerConstrain, HdlClassDef, HdlClassType
 from hdlConvertorAst.py_ver_compatibility import is_str
 
 
@@ -100,6 +100,11 @@ def _parse_hdlConvertor_json(j):
                 _v = getattr(HdlStmProcessTriggerConstrain, v)
             elif cls is HdlStmCase and k == "type":
                 _v = getattr(HdlStmCaseType, v)
+            elif cls is HdlClassDef and k == "type":
+                _v = getattr(HdlClassType, v)
+            elif cls is HdlClassDef and k in ("is_virtual", "is_packed") and isinstance(v, bool):
+                # Class flags are serialized as JSON booleans, not HDL integer expressions.
+                _v = v
             else:
                 _v = _parse_hdlConvertor_json(v)
             setattr(o, k, _v)
