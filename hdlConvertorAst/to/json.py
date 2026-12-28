@@ -241,6 +241,8 @@ class ToJson(HdlAstVisitor):
         """
         d = self._visit_iHdlStatement(o)
         d["type"] = o.type.name
+        if o.uniq_constrain is not None:
+            d["uniq_constrain"] = o.uniq_constrain.name
         d["switch_on"] = self.visit_iHdlExpr(o.switch_on)
         d["cases"] = [
             [self.visit_iHdlExpr(c), self.visit_iHdlStatement(stm)]

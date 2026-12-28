@@ -3,7 +3,7 @@ import json
 from hdlConvertorAst import hdlAst
 from hdlConvertorAst.hdlAst import HdlContext, CodePosition, HdlOpType,\
     HdlDirection, HdlStmBlockJoinType, HdlValueInt, HdlValueId, HdlStmCase, HdlStmCaseType,\
-    NON_INSTANCIABLE_NODES, HdlStmProcessTriggerConstrain
+    NON_INSTANCIABLE_NODES, HdlStmProcessTriggerConstrain, HdlStmCaseUniqConstrain
 from hdlConvertorAst.py_ver_compatibility import is_str
 
 
@@ -100,6 +100,8 @@ def _parse_hdlConvertor_json(j):
                 _v = getattr(HdlStmProcessTriggerConstrain, v)
             elif cls is HdlStmCase and k == "type":
                 _v = getattr(HdlStmCaseType, v)
+            elif cls is HdlStmCase and k == "uniq_constrain":
+                _v = None if v is None else getattr(HdlStmCaseUniqConstrain, v)
             else:
                 _v = _parse_hdlConvertor_json(v)
             setattr(o, k, _v)
