@@ -89,6 +89,11 @@ def _parse_hdlConvertor_json(j):
                     _v.stop_line,
                     _v.stop_column
                 ) = v
+            elif k == "hdlAttributes":
+                # Attribute names are strings, not HDL expressions. Preserve
+                # the pairs expected by the AST and decode only their values.
+                _v = [(name, _parse_hdlConvertor_json(value))
+                      for name, value in v] if v is not None else None
             elif k == "direction":
                 if v is None:
                     _v = v
