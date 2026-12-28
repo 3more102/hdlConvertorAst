@@ -253,7 +253,8 @@ class HdlAstVisitor(object):
         :type o: HdlStmWait
         """
         self.visit_doc(o)
-        self.visit_iHdlExpr(o.val)
+        for expr in o.val:
+            self.visit_iHdlExpr(expr)
         return o
 
     def visit_HdlStmIf(self, o):
@@ -357,7 +358,8 @@ class HdlAstVisitor(object):
         self.visit_iHdlExpr(o.src)
         self.visit_iHdlExpr(o.dst)
         if o.event_delay is not None:
-            self.visit_iHdlExpr(o.event_delay)
+            for expr in o.event_delay:
+                self.visit_iHdlExpr(expr)
         if o.time_delay is not None:
             self.visit_iHdlExpr(o.time_delay)
         return o

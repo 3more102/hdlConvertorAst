@@ -5,11 +5,13 @@ import unittest
 from unittest.runner import TextTestRunner
 
 from tests.fromJsonToHdl_test import FromJsonToHdlTC
+from tests.eventExpressionTraversal_test import EventExpressionTraversalTC
 
 
 def main_test_suite():
     tcs = [
         FromJsonToHdlTC,
+        EventExpressionTraversalTC,
     ]
     loader = unittest.TestLoader()
     loadedTcs = [loader.loadTestsFromTestCase(tc) for tc in tcs]
