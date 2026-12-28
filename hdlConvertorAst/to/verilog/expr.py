@@ -150,9 +150,9 @@ class ToVerilog2005Expr(ToHdlCommon):
         HdlOpType.NAND: (13, L),
         
         HdlOpType.XOR: (14, L),
+        HdlOpType.XNOR: (14, L),
 
         HdlOpType.OR: (15, L),
-        HdlOpType.XNOR: (15, L),
 
         HdlOpType.AND_LOG: (16, L),
         HdlOpType.OR_LOG: (17, L),
