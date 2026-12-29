@@ -89,6 +89,10 @@ def _parse_hdlConvertor_json(j):
                     _v.stop_line,
                     _v.stop_column
                 ) = v
+            elif (k == "declaration_only" and
+                  isinstance(o, hdlAst.HdlValueIdspace) and isinstance(v, bool)):
+                # This is namespace metadata, not an HDL integer literal.
+                _v = v
             elif k == "direction":
                 if v is None:
                     _v = v
