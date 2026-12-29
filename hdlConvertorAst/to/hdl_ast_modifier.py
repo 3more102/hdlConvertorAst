@@ -3,7 +3,7 @@ from hdlConvertorAst.hdlAst import HdlImport, HdlStmProcess, HdlStmIf,\
     HdlStmWhile, HdlStmBlock, iHdlStatement, HdlModuleDec, HdlModuleDef,\
     HdlValueIdspace, HdlIdDef, HdlFunctionDef, HdlOp, HdlCompInst, \
     HdlValueInt, HdlStmBreak, HdlStmContinue, HdlStmRepeat, HdlLibrary, HdlContext,\
-    HdlClassDef, HdlPhysicalDef, HdlEnumDef
+    HdlClassDef, HdlPhysicalDef, HdlEnumDef, HdlValueId
 from hdlConvertorAst.to.hdl_ast_visitor import HdlAstVisitor
 
 
@@ -108,6 +108,11 @@ class HdlAstModifier(HdlAstVisitor):
                 _o = self.visit_HdlCompInst(_o)
             elif isinstance(_o, HdlFunctionDef):
                 _o = self.visit_HdlFunctionDef(_o)
+            elif isinstance(_o, HdlModuleDec):
+                _o = self.visit_HdlModuleDec(_o)
+            elif (isinstance(_o, HdlOp) and _o.ops and
+                  _o.ops[0] == HdlValueId("assert")):
+                _o = self.visit_HdlOp(_o)
             else:
                 raise NotImplementedError(_o)
             objs[i] = _o

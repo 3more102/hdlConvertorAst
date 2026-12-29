@@ -5,11 +5,13 @@ import unittest
 from unittest.runner import TextTestRunner
 
 from tests.fromJsonToHdl_test import FromJsonToHdlTC
+from tests.module_modifier_test import ModuleModifierTC
 
 
 def main_test_suite():
     tcs = [
         FromJsonToHdlTC,
+        ModuleModifierTC,
     ]
     loader = unittest.TestLoader()
     loadedTcs = [loader.loadTestsFromTestCase(tc) for tc in tcs]
