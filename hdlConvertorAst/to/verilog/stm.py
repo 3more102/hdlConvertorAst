@@ -114,7 +114,7 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
                     w("always_latch ")
                 else:
                     raise ValueError(proc.trigger_constrain)
-            if tr is None:
+            if tr is None or (tr is HdlStmProcessTriggerConstrain.FF and sens):
                 w("@(")
                 for last, item in iter_with_last(sens):
                     self.visit_iHdlExpr(item)

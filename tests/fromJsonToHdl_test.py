@@ -103,6 +103,30 @@ class FromJsonToHdlTC(unittest.TestCase):
 
         self.assertEqual(ref, res_str)
 
+    def test_systemverilog_always_ff_sensitivity(self):
+        from hdlConvertorAst.hdlAst import (
+            HdlOp, HdlOpType, HdlStmAssign, HdlStmProcess,
+            HdlStmProcessTriggerConstrain,
+        )
+        for types in ((HdlOpType.RISING,), (HdlOpType.FALLING,),
+                      (HdlOpType.RISING, HdlOpType.FALLING)):
+            with self.subTest(types=types):
+                p = HdlStmProcess()
+                p.trigger_constrain = HdlStmProcessTriggerConstrain.FF
+                p.sensitivity = [
+                    HdlOp(t, [HdlValueId("clk" + str(i))])
+                    for i, t in enumerate(types)
+                ]
+                p.body = HdlStmAssign(HdlValueId("d"), HdlValueId("q"))
+                buf = StringIO()
+                self.assertTrue(ToVerilog2005(buf).visit_iHdlStatement(p))
+                edges = ", ".join(
+                    ("posedge " if t is HdlOpType.RISING else "negedge ")
+                    + "clk" + str(i) for i, t in enumerate(types)
+                )
+                self.assertEqual(buf.getvalue(),
+                                 "always_ff @(" + edges + ")\n    q <= d")
+
     def test_Showcase0_verilog(self):
         self.check_file("Showcase0", ToVerilog2005)
 
