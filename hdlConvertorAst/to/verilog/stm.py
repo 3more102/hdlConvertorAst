@@ -1,5 +1,5 @@
 from hdlConvertorAst.hdlAst import HdlOpType, HdlStmWait, HdlStmBlock,\
-    HdlStmProcessTriggerConstrain
+    HdlStmProcessTriggerConstrain, HdlValueId, HdlAll
 from hdlConvertorAst.to.hdlUtils import Indent, iter_with_last
 from hdlConvertorAst.to.verilog.expr import ToVerilog2005Expr
 
@@ -240,13 +240,19 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
             w(" ")
         if o.event_delay is not None:
             w("@")
-            if len(o.event_delay) > 1:
+            # A single edge or expression still needs event-control
+            # parentheses; only a bare identifier or * can omit them.
+            needs_parens = len(o.event_delay) > 1 or (
+                len(o.event_delay) == 1 and
+                not isinstance(o.event_delay[0], HdlValueId) and
+                o.event_delay[0] is not HdlAll)
+            if needs_parens:
                 w("(")
             for is_last, e in iter_with_last(o.event_delay):
                 self.visit_iHdlExpr(e)
                 if not is_last:
                     w(", ")
-            if len(o.event_delay) > 1:
+            if needs_parens:
                 w(")")
             w(" ")
 
