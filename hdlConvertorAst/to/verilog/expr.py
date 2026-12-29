@@ -203,7 +203,8 @@ class ToVerilog2005Expr(ToHdlCommon):
         :type o: HdlValueInt
         """
         w = self.out.write
-        if o.bits is None:
+        # A based literal can omit the size but still requires its base marker.
+        if o.bits is None and o.base not in (2, 8, 10, 16):
             w(str(o.val))
         else:
             if o.base is None:
@@ -221,7 +222,7 @@ class ToVerilog2005Expr(ToHdlCommon):
                 else:
                     raise NotImplementedError(b)
                 f = "{0}'" + base_char + "{1}"
-            w(f.format(o.bits, o.val))
+            w(f.format("" if o.bits is None else o.bits, o.val))
 
     def visit_iHdlExpr(self, o):
         """

@@ -103,6 +103,34 @@ class FromJsonToHdlTC(unittest.TestCase):
 
         self.assertEqual(ref, res_str)
 
+    def test_verilog_unsized_based_literals(self):
+        from hdlConvertorAst.hdlAst import HdlValueInt
+        from hdlConvertorAst.parse_hdlConvertor_json import _parse_hdlConvertor_json
+
+        for value, base, bits, expected in [
+            ("101", 2, None, "'b101"),
+            ("17", 8, None, "'O17"),
+            ("42", 10, None, "'d42"),
+            ("ff", 16, None, "'hff"),
+            ("x1", 2, None, "'bx1"),
+            ("z1", 16, None, "'hz1"),
+            ("10_01", 2, None, "'b10_01"),
+            ("ff", 16, 8, "8'hff"),
+            ("17", 8, 6, "6'O17"),
+            (42, None, None, "42"),
+            (255, None, 8, "8'hff"),
+        ]:
+            with self.subTest(value=value, base=base, bits=bits):
+                literal = HdlValueInt(value, bits, base)
+                parsed = _parse_hdlConvertor_json({
+                    "__class__": "HdlValueInt", "val": value,
+                    "bits": bits, "base": base,
+                })
+                for expr in (literal, parsed):
+                    buff = StringIO()
+                    ToVerilog2005(buff).visit_iHdlExpr(expr)
+                    self.assertEqual(buff.getvalue(), expected)
+
     def test_Showcase0_verilog(self):
         self.check_file("Showcase0", ToVerilog2005)
 
