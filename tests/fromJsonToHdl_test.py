@@ -2,10 +2,13 @@
 # -*- coding: utf-8 -*-
 
 import os
+import json
 import unittest
 
-from hdlConvertorAst.hdlAst._expr import HdlValueId
-from hdlConvertorAst.parse_hdlConvertor_json import parse_hdlConvertor_json_file
+from hdlConvertorAst.hdlAst import HdlContext, HdlIdDef, HdlValueId, HdlValueInt
+from hdlConvertorAst.parse_hdlConvertor_json import (
+    parse_hdlConvertor_json_file, parse_hdlConvertor_json_str)
+from hdlConvertorAst.to.json import ToJson
 from hdlConvertorAst.to.basic_hdl_sim_model._main import ToBasicHdlSimModel
 from hdlConvertorAst.to.hwt._main import ToHwt
 from hdlConvertorAst.to.hwt.keywords import HWT_KEYWORDS
@@ -102,6 +105,48 @@ class FromJsonToHdlTC(unittest.TestCase):
             ref = f.read()
 
         self.assertEqual(ref, res_str)
+
+    def test_shared_variable_json_roundtrip(self):
+        for shared in (False, True):
+            with self.subTest(shared=shared):
+                var = HdlIdDef()
+                var.name = "counter"
+                var.type = HdlValueId("integer")
+                var.value = HdlValueInt(0, None, None)
+                var.is_latched = True
+                var.is_shared = shared
+                ctx = HdlContext()
+                ctx.objs.append(var)
+                serialized = ToJson().visit_HdlContext(ctx)
+                if shared:
+                    self.assertIs(serialized[0]["is_shared"], True)
+                else:
+                    self.assertNotIn("is_shared", serialized[0])
+                restored = parse_hdlConvertor_json_str(
+                    json.dumps(serialized)).objs[0]
+                self.assertIs(restored.is_shared, shared)
+                buff = StringIO()
+                ToVhdl2008(buff).visit_HdlIdDef(restored)
+                expected = ("SHARED " if shared else "") + (
+                    "VARIABLE counter : integer := 0;\n")
+                self.assertEqual(buff.getvalue(), expected)
+
+    def test_shared_variable_json_explicit_boolean(self):
+        for shared in (False, True):
+            with self.subTest(shared=shared):
+                serialized = [{
+                    "__class__": "HdlIdDef",
+                    "name": {"__class__": "str", "val": "counter"},
+                    "type": "integer",
+                    "value": 0,
+                    "is_latched": True,
+                    "is_shared": shared,
+                }]
+                restored = parse_hdlConvertor_json_str(
+                    json.dumps(serialized)).objs[0]
+                self.assertIs(restored.is_shared, shared)
+                self.assertIsInstance(restored.value, HdlValueInt)
+                self.assertEqual(restored.value.val, 0)
 
     def test_Showcase0_verilog(self):
         self.check_file("Showcase0", ToVerilog2005)
