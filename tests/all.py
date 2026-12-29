@@ -5,11 +5,13 @@ import unittest
 from unittest.runner import TextTestRunner
 
 from tests.fromJsonToHdl_test import FromJsonToHdlTC
+from tests.test_vhdl_sized_literals import SizedLiteralTest
 
 
 def main_test_suite():
     tcs = [
         FromJsonToHdlTC,
+        SizedLiteralTest,
     ]
     loader = unittest.TestLoader()
     loadedTcs = [loader.loadTestsFromTestCase(tc) for tc in tcs]

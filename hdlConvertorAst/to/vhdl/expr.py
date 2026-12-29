@@ -170,7 +170,7 @@ class ToVhdl2008Expr(ToHdlCommon):
                 w(str(v))
             return
         elif bits % 8 == 0:
-            f = 'X"{0:0%dx}"' % (bits / 8)
+            f = 'X"{0:0%dx}"' % (bits // 4)
         else:
             f = '"{0:0%db}"' % (bits)
         w(f.format(v))
