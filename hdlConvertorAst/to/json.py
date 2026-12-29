@@ -147,8 +147,9 @@ class ToJson(HdlAstVisitor):
         :type o: HdlFunctionDef
         """
         d = self.visit_iHdlObjWithName(o)
-        for f in ["is_declaration_only",
-                  "is_operator",
+        # The default is True, so a definition must retain its explicit False.
+        d["is_declaration_only"] = bool(o.is_declaration_only)
+        for f in ["is_operator",
                   "is_static",
                   "is_task",
                   "is_virtual",

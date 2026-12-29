@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
+import json
 import os
 import unittest
 
+from hdlConvertorAst.hdlAst import HdlFunctionDef, HdlStmNop, HdlStmReturn, HdlValueInt
 from hdlConvertorAst.hdlAst._expr import HdlValueId
-from hdlConvertorAst.parse_hdlConvertor_json import parse_hdlConvertor_json_file
+from hdlConvertorAst.parse_hdlConvertor_json import (parse_hdlConvertor_json_file,
+                                                        parse_hdlConvertor_json_str)
+from hdlConvertorAst.to.json import ToJson
 from hdlConvertorAst.to.basic_hdl_sim_model._main import ToBasicHdlSimModel
 from hdlConvertorAst.to.hwt._main import ToHwt
 from hdlConvertorAst.to.hwt.keywords import HWT_KEYWORDS
@@ -102,6 +106,60 @@ class FromJsonToHdlTC(unittest.TestCase):
             ref = f.read()
 
         self.assertEqual(ref, res_str)
+
+    def _roundtrip_subprogram(self, function):
+        serialized = ToJson().visit_HdlFunctionDef(function)
+        return parse_hdlConvertor_json_str(json.dumps([serialized])).objs[0]
+
+    def _subprogram_vhdl(self, function):
+        out = StringIO()
+        ToVhdl2008(out).visit_HdlFunctionDef(function)
+        return out.getvalue()
+
+    def test_subprogram_definition_json_roundtrip(self):
+        for procedure in (False, True):
+            with self.subTest(procedure=procedure):
+                function = HdlFunctionDef()
+                function.name = "demo"
+                function.is_declaration_only = False
+                if procedure:
+                    function.body = [HdlStmNop()]
+                    expected = "PROCEDURE demo\nIS\nBEGIN\n    NULL;\nEND PROCEDURE;\n"
+                else:
+                    function.return_t = HdlValueId("integer")
+                    statement = HdlStmReturn()
+                    statement.val = HdlValueInt(4, None, None)
+                    function.body = [statement]
+                    expected = ("FUNCTION demo RETURN integer\nIS\nBEGIN\n"
+                                "    RETURN 4;\nEND FUNCTION;\n")
+                restored = self._roundtrip_subprogram(function)
+                self.assertEqual(self._subprogram_vhdl(function), expected)
+                self.assertEqual(self._subprogram_vhdl(restored), expected)
+                self.assertIs(restored.is_declaration_only, False)
+
+    def test_subprogram_declaration_json_roundtrip(self):
+        function = HdlFunctionDef()
+        function.name = "demo"
+        function.return_t = HdlValueId("integer")
+        restored = self._roundtrip_subprogram(function)
+        self.assertEqual(self._subprogram_vhdl(restored),
+                         "FUNCTION demo RETURN integer;\n")
+        self.assertIs(restored.is_declaration_only, True)
+
+    def test_subprogram_json_explicit_or_omitted_declaration_flag(self):
+        payload = {"__class__": "HdlFunctionDef",
+                   "name": {"__class__": "str", "val": "demo"}}
+        for declaration_only in (None, False, True):
+            with self.subTest(declaration_only=declaration_only):
+                node = payload.copy()
+                if declaration_only is not None:
+                    node["is_declaration_only"] = declaration_only
+                restored = parse_hdlConvertor_json_str(json.dumps([node])).objs[0]
+                self.assertIs(restored.is_declaration_only,
+                              True if declaration_only is None else declaration_only)
+        # Bare integer HDL values are still AST literals, not Boolean metadata.
+        self.assertIsInstance(parse_hdlConvertor_json_str("[0]").objs[0],
+                              HdlValueInt)
 
     def test_Showcase0_verilog(self):
         self.check_file("Showcase0", ToVerilog2005)
