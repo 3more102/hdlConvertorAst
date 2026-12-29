@@ -49,6 +49,13 @@ class ResolveNames(HdlAstVisitor):
             for o2 in o.objs:
                 self.visit_iHdlObj(o2)
 
+    def visit_HdlStmProcess(self, o):
+        """Resolve trigger expressions in addition to the process body."""
+        if o.sensitivity is not None:
+            for expr in o.sensitivity:
+                self.visit_iHdlExpr(expr)
+        return super(ResolveNames, self).visit_HdlStmProcess(o)
+
     def visit_port_param_map(self, mod_name_scope, pmap):
         """
         :type pmap: List[HdlOp]
