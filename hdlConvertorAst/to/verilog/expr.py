@@ -206,6 +206,18 @@ class ToVerilog2005Expr(ToHdlCommon):
         if o.bits is None:
             w(str(o.val))
         else:
+            # Integer-valued AST nodes hold a numeric value, not already
+            # formatted digits. Preserve radix and keep a negative sign
+            # outside the sized based literal (including nested unary uses).
+            if isinstance(o.val, int):
+                base = o.base if o.base is not None else 16
+                formats = {2: ("b", "b"), 8: ("O", "o"),
+                           10: ("d", "d"), 16: ("h", "x")}
+                if base in formats:
+                    prefix, spec = formats[base]
+                    literal = "{}'{}{}".format(o.bits, prefix, format(abs(o.val), spec))
+                    w("(-{})".format(literal) if o.val < 0 else literal)
+                    return
             if o.base is None:
                 f = "{0}'h{1:x}"
             else:
