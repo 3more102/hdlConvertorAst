@@ -341,10 +341,16 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
         else:
             step_stms = [o.step, ]
 
-        for is_last, stm in iter_with_last(step_stms):
-            self.visit_iHdlStatement(stm)
-            if not is_last:
-                w(", ")
+        # The loop update is an assignment expression, never a continuous
+        # assignment, even when the enclosing for is a generate loop.
+        try:
+            self.is_in_loop_spec = True
+            for is_last, stm in iter_with_last(step_stms):
+                self.visit_iHdlStatement(stm)
+                if not is_last:
+                    w(", ")
+        finally:
+            self.is_in_loop_spec = in_in_loop_spec
         w(")")
         need_semi = self.visit_iHdlStatement_in_statement(o.body)
         if o.in_preproc:
