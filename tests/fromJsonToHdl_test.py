@@ -103,6 +103,23 @@ class FromJsonToHdlTC(unittest.TestCase):
 
         self.assertEqual(ref, res_str)
 
+    def test_vhdl_string_doubles_embedded_quotes(self):
+        cases = [
+            ("", '""'),
+            ("plain", '"plain"'),
+            ('"', '""""'),
+            ('a"b', '"a""b"'),
+            ('"ab"', '"""ab"""'),
+            ('a""b', '"a""""b"'),
+            ('a"\nb', '"a""" & LF\n & "b"'),
+            ('a\r"b', '"a" & CR & """b"'),
+        ]
+        for value, expected in cases:
+            with self.subTest(value=value):
+                buff = StringIO()
+                ToVhdl2008(buff).visit_iHdlExpr(value)
+                self.assertEqual(buff.getvalue(), expected)
+
     def test_Showcase0_verilog(self):
         self.check_file("Showcase0", ToVerilog2005)
 

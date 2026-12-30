@@ -295,8 +295,8 @@ class ToVhdl2008Expr(ToHdlCommon):
                             w(CONC)
                         w('"')  # string start "
                         in_string_lit = True
-                    # character inside ""
-                    w(c)
+                    # Embedded quotation marks are doubled in VHDL strings.
+                    w('""' if c == '"' else c)
                 else:
                     if not first:
                         if in_string_lit:
