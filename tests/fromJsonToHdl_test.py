@@ -103,6 +103,17 @@ class FromJsonToHdlTC(unittest.TestCase):
 
         self.assertEqual(ref, res_str)
 
+    def test_vhdl_loop_control(self):
+        from hdlConvertorAst.parse_hdlConvertor_json import parse_hdlConvertor_json
+        from hdlConvertorAst.to.json import ToJson
+        for cls, keyword in (("HdlStmContinue", "NEXT"), ("HdlStmBreak", "EXIT")):
+            with self.subTest(cls=cls):
+                ctx = parse_hdlConvertor_json([{"__class__": cls}])
+                replay = parse_hdlConvertor_json(ToJson().visit_HdlContext(ctx))
+                buff = StringIO()
+                ToVhdl2008(buff).visit_iHdlObj(replay.objs[0])
+                self.assertEqual(buff.getvalue(), keyword + ";\n")
+
     def test_Showcase0_verilog(self):
         self.check_file("Showcase0", ToVerilog2005)
 

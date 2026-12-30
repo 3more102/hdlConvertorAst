@@ -228,14 +228,14 @@ class ToVhdl2008Stm(ToVhdl2008Expr):
         :type o: HdlStmContinue
         """
         self.visit_doc(o)
-        self.out.write("CONTINUE;\n")
+        self.out.write("NEXT;\n")
 
     def visit_HdlStmBreak(self, o):
         """
         :type o: HdlStmBreak
         """
         self.visit_doc(o)
-        self.out.write("BREAK;\n")
+        self.out.write("EXIT;\n")
 
     def visit_HdlStmFor(self, o):
         """
