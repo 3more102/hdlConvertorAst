@@ -232,7 +232,19 @@ class ToVerilog2005Expr(ToHdlCommon):
         if isinstance(o, HdlValueId):
             w(o.val)
         elif is_str(o):
-            w('"%s"' % o.replace("\n", "\\\n"))
+            # In a Verilog string, backslash-newline is a source
+            # continuation, not a newline in the value. Escape the actual
+            # value instead and use fixed-width octal for other controls.
+            escapes = {'"': r'\"', '\\': r'\\', '\n': r'\n', '\t': r'\t'}
+            parts = []
+            for char in o:
+                if char in escapes:
+                    parts.append(escapes[char])
+                elif ord(char) < 32 or ord(char) == 127:
+                    parts.append("\\%03o" % ord(char))
+                else:
+                    parts.append(char)
+            w('"' + ''.join(parts) + '"')
         elif isinstance(o, HdlValueInt):
             self.visit_HdlValueInt(o)
         elif isinstance(o, HdlOp):
