@@ -156,6 +156,9 @@ class ToVerilog2005(ToVerilog2005Stm):
             w(" (\n")
             self.visit_map(pms)
             w(")")
+        else:
+            # A Verilog module instance requires a port list, even if empty.
+            w("()")
         return True
 
     def visit_HdlFunctionDef(self, o):

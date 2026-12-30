@@ -4,7 +4,8 @@
 import os
 import unittest
 
-from hdlConvertorAst.hdlAst._expr import HdlValueId
+from hdlConvertorAst.hdlAst._expr import HdlValueId, HdlValueInt
+from hdlConvertorAst.hdlAst import HdlCompInst
 from hdlConvertorAst.parse_hdlConvertor_json import parse_hdlConvertor_json_file
 from hdlConvertorAst.to.basic_hdl_sim_model._main import ToBasicHdlSimModel
 from hdlConvertorAst.to.hwt._main import ToHwt
@@ -102,6 +103,26 @@ class FromJsonToHdlTC(unittest.TestCase):
             ref = f.read()
 
         self.assertEqual(ref, res_str)
+
+    def test_verilog_empty_instance_port_map(self):
+        cases = [
+            ([], [], "child u()"),
+            ([HdlValueInt(7, None, None)], [], "child #(7) u()"),
+            ([], [HdlValueId("signal_a")], "child u(signal_a)"),
+            ([HdlValueInt(7, None, None)], [HdlValueId("signal_a")],
+             "child #(7) u(signal_a)"),
+        ]
+        for params, ports, expected in cases:
+            with self.subTest(expected=expected):
+                c = HdlCompInst()
+                c.name = HdlValueId("u")
+                c.module_name = HdlValueId("child")
+                c.param_map = params
+                c.port_map = ports
+                buff = StringIO()
+                self.assertTrue(ToVerilog2005(buff).visit_HdlCompInst(c))
+                text = "".join(buff.getvalue().split())
+                self.assertEqual(text, "".join(expected.split()))
 
     def test_Showcase0_verilog(self):
         self.check_file("Showcase0", ToVerilog2005)
