@@ -4,7 +4,7 @@
 import os
 import unittest
 
-from hdlConvertorAst.hdlAst._expr import HdlValueId
+from hdlConvertorAst.hdlAst._expr import HdlValueId, HdlValueInt, HdlOp, HdlOpType
 from hdlConvertorAst.parse_hdlConvertor_json import parse_hdlConvertor_json_file
 from hdlConvertorAst.to.basic_hdl_sim_model._main import ToBasicHdlSimModel
 from hdlConvertorAst.to.hwt._main import ToHwt
@@ -102,6 +102,31 @@ class FromJsonToHdlTC(unittest.TestCase):
             ref = f.read()
 
         self.assertEqual(ref, res_str)
+
+    def test_verilog_scope_resolution_in_expressions(self):
+        scope = lambda a, b: HdlOp(HdlOpType.DOUBLE_COLON, [a, b])
+        op = lambda fn, *args: HdlOp(fn, list(args))
+        ident = HdlValueId
+        num = lambda v: HdlValueInt(v, None, None)
+        scoped = scope(ident("pkg"), ident("N"))
+        cases = [
+            (scoped, "pkg::N"),
+            (op(HdlOpType.ADD, scoped, num(1)), "pkg::N + 1"),
+            (op(HdlOpType.INDEX, scoped, num(2)), "pkg::N[2]"),
+            (op(HdlOpType.MINUS_UNARY, scoped), "-pkg::N"),
+            (op(HdlOpType.CALL, scope(ident("pkg"), ident("f")), num(3)),
+             "pkg::f(3)"),
+            (scope(scope(ident("pkg"), ident("C")), ident("N")),
+             "pkg::C::N"),
+            (op(HdlOpType.ADD,
+                scope(scope(ident("pkg"), ident("C")), ident("N")),
+                num(1)), "pkg::C::N + 1"),
+        ]
+        for expression, expected in cases:
+            with self.subTest(expected=expected):
+                buff = StringIO()
+                ToVerilog2005(buff).visit_iHdlExpr(expression)
+                self.assertEqual(buff.getvalue(), expected)
 
     def test_Showcase0_verilog(self):
         self.check_file("Showcase0", ToVerilog2005)

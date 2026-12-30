@@ -97,6 +97,7 @@ class ToVerilog2005Expr(ToHdlCommon):
     OP_PRECEDENCE = { # high priority to lower priority
         HdlOpType.APOSTROPHE: (1, L),
         HdlOpType.DOT: (1, L),
+        HdlOpType.DOUBLE_COLON: (1, L),
         HdlOpType.INDEX: (1, L),
 
         HdlOpType.CALL: (2, L),
