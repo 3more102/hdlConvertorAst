@@ -413,9 +413,7 @@ class ToJson(HdlAstVisitor):
         :type o: HdlOp
         :return: iHdlExpr
         """
-        d = {
-            "__class__": o.__class__.__name__,
-            "ops": [self.visit_iHdlExpr(op) for op in o.ops],
-            "fn": o.fn.name
-        }
+        d = self.visit_iHdlObj(o)
+        d["ops"] = [self.visit_iHdlExpr(op) for op in o.ops]
+        d["fn"] = o.fn.name
         return d
