@@ -1,5 +1,5 @@
 from hdlConvertorAst.hdlAst import HdlOpType, HdlStmWait, HdlStmBlock,\
-    HdlStmProcessTriggerConstrain
+    HdlStmProcessTriggerConstrain, HdlStmIf, HdlStmFor, HdlStmWhile, HdlStmRepeat
 from hdlConvertorAst.to.hdlUtils import Indent, iter_with_last
 from hdlConvertorAst.to.verilog.expr import ToVerilog2005Expr
 
@@ -130,7 +130,27 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
         else:
             return self.visit_iHdlStatement_in_statement(body)
 
-    def visit_iHdlStatement_in_statement(self, stm):
+    def _has_dangling_else(self, stm, unwrap_block=False):
+        """Whether an else following this emitted statement can bind inside it."""
+        if isinstance(stm, HdlStmBlock):
+            if unwrap_block and len(stm.body) == 1 and not stm.labels:
+                return self._has_dangling_else(stm.body[0])
+            return False
+        if stm.in_preproc:
+            return False  # generate construct ends explicitly
+        if isinstance(stm, HdlStmIf):
+            return (stm.if_false is None
+                    or self._has_dangling_else(stm.if_false, True))
+        if isinstance(stm, HdlStmFor):
+            return self._has_dangling_else(stm.body, True)
+        if isinstance(stm, (HdlStmWhile, HdlStmRepeat)):
+            return self._has_dangling_else(stm.body)
+        return False
+
+    def _visit_if_branch(self, stm, protect_else):
+        return self.visit_iHdlStatement_in_statement(stm, protect_else)
+
+    def visit_iHdlStatement_in_statement(self, stm, protect_else=False):
         """
         Print statement which is body of other statement
         e.g. body of process, branch of if-then-else or case of case stememnt
@@ -143,6 +163,14 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
                 w(" ")
                 return self.visit_HdlStmBlock(stm)
 
+        if protect_else and self._has_dangling_else(stm):
+            w(" begin\n")
+            with Indent(self.out):
+                if self.visit_iHdlStatement(stm):
+                    w(";")
+                w("\n")
+            w("end")
+            return False
         w("\n")
         with Indent(self.out):
             return self.visit_iHdlStatement(stm)
@@ -184,9 +212,10 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
         w("if (")
         self.visit_iHdlExpr(o.cond)
         w(")")
-        need_semi = self.visit_iHdlStatement_in_statement(o.if_true)
+        need_semi = self._visit_if_branch(
+            o.if_true, bool(o.elifs) or o.if_false is not None)
 
-        for cond, stms in o.elifs:
+        for i, (cond, stms) in enumerate(o.elifs):
             if need_semi:
                 w(";\n")
             else:
@@ -194,7 +223,8 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
             w("else if (")
             self.visit_iHdlExpr(cond)
             w(")")
-            need_semi = self.visit_iHdlStatement_in_statement(stms)
+            need_semi = self._visit_if_branch(
+                stms, i + 1 < len(o.elifs) or o.if_false is not None)
 
         ifFalse = o.if_false
         if ifFalse is not None:

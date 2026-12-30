@@ -39,6 +39,10 @@ class ToSystemcStm(ToSystemcExpr):
         w("}")
         return False
 
+    def _visit_if_branch(self, stm, protect_else):
+        # Preserve the existing SystemC serialization (no Verilog begin/end).
+        return self.visit_iHdlStatement_in_statement(stm)
+
     def visit_HdlStmIf(self, o):
         return method_as_function(ToVerilog2005Stm.visit_HdlStmIf)(self, o)
 
