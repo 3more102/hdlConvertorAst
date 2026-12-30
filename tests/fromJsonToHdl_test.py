@@ -103,6 +103,41 @@ class FromJsonToHdlTC(unittest.TestCase):
 
         self.assertEqual(ref, res_str)
 
+    def test_verilog_assignment_event_control_parentheses(self):
+        from hdlConvertorAst.hdlAst import HdlAll, HdlOp, HdlOpType, \
+            HdlStmAssign, HdlStmBlock, HdlStmProcess, HdlStmWait
+
+        clk = HdlValueId("clk")
+        rst = HdlValueId("rst")
+        rising = HdlOp(HdlOpType.RISING, [clk])
+        falling = HdlOp(HdlOpType.FALLING, [rst])
+        expression = HdlOp(HdlOpType.OR, [clk, rst])
+        cases = [
+            ([rising], "@(posedge clk)"),
+            ([falling], "@(negedge rst)"),
+            ([expression], "@(clk | rst)"),
+            ([clk], "@clk"),
+            ([HdlAll], "@*"),
+            ([rising, falling], "@(posedge clk, negedge rst)"),
+        ]
+        for blocking in (True, False):
+            for events, expected in cases:
+                with self.subTest(blocking=blocking, expected=expected):
+                    assignment = HdlStmAssign(
+                        HdlValueId("d"), HdlValueId("q"), event_delay=events)
+                    assignment.is_blocking = blocking
+                    wait = HdlStmWait()
+                    wait.val = []
+                    body = HdlStmBlock()
+                    body.body = [assignment, wait]
+                    process = HdlStmProcess()
+                    process.body = body
+                    buff = StringIO()
+                    ToVerilog2005(buff).visit_iHdlStatement(process)
+                    op = "=" if blocking else "<="
+                    self.assertEqual(buff.getvalue().strip(),
+                                     "initial\n    q %s %s d" % (op, expected))
+
     def test_Showcase0_verilog(self):
         self.check_file("Showcase0", ToVerilog2005)
 
