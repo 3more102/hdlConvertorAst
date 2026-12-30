@@ -58,8 +58,6 @@ class ToVerilog2005Expr(ToHdlCommon):
         HdlOpType.AND_LOG: " && ",
         HdlOpType.OR: " | ",
         HdlOpType.OR_LOG: " || ",
-        HdlOpType.NAND: " ~& ",
-        HdlOpType.NOR: " ~| ",
         HdlOpType.XOR: " ^ ",
         HdlOpType.XNOR: " ~^ ",
 
@@ -111,6 +109,8 @@ class ToVerilog2005Expr(ToHdlCommon):
         HdlOpType.DECR_PRE,
         HdlOpType.DECR_POST,
         HdlOpType.NEG,
+        HdlOpType.NAND,
+        HdlOpType.NOR,
         HdlOpType.NEG_LOG,
         HdlOpType.OR_UNARY,
         HdlOpType.AND_UNARY,
@@ -147,7 +147,7 @@ class ToVerilog2005Expr(ToHdlCommon):
         HdlOpType.NE_MATCH: (12, L),
 
         HdlOpType.AND: (13, L),
-        HdlOpType.NAND: (13, L),
+
         
         HdlOpType.XOR: (14, L),
 
@@ -271,7 +271,8 @@ class ToVerilog2005Expr(ToHdlCommon):
                            cancel_parenthesis):
 
         if isinstance(operand, HdlOp) and \
-               (operand.fn in self.GENERIC_UNARY_OPS or operand.fn in self.GENERIC_UNARY_OPS_POSTFIX) and \
+               (operand.fn in self.GENERIC_UNARY_OPS or operand.fn in self.GENERIC_UNARY_OPS_POSTFIX or
+                operand.fn in (HdlOpType.NAND, HdlOpType.NOR)) and \
                (parent.fn in self.GENERIC_UNARY_OPS or parent.fn in self.GENERIC_UNARY_OPS_POSTFIX):
             # unary operator in unary operator
             expr_requires_parenthesis = True
@@ -287,6 +288,12 @@ class ToVerilog2005Expr(ToHdlCommon):
         """
         w = self.out.write
         op = o.fn
+        if op in (HdlOpType.NAND, HdlOpType.NOR) and len(o.ops) == 2:
+            # Verilog has reduction ~& and ~|, but no binary NAND or NOR
+            # token. Emit the complemented bitwise expression instead.
+            inner_op = HdlOpType.AND if op == HdlOpType.NAND else HdlOpType.OR
+            self.visit_HdlOp(HdlOp(HdlOpType.NEG, [HdlOp(inner_op, o.ops)]))
+            return True
         if op == HdlOpType.CONCAT:
             w = self.out.write
             w("{")
