@@ -184,7 +184,7 @@ class NameScope(dict):
             else:
                 raise AssertionError(
                     name, "name not registered for any object in this scope")
-        i = self.__class__(self, name, self.ignorecase)
+        i = self.__class__(self, name, self.ignorecase, debug=self.debug)
         self.children[name] = i
         return i
 

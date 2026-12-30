@@ -5,11 +5,13 @@ import unittest
 from unittest.runner import TextTestRunner
 
 from tests.fromJsonToHdl_test import FromJsonToHdlTC
+from tests.namescope_debug_test import NameScopeDebugTC
 
 
 def main_test_suite():
     tcs = [
         FromJsonToHdlTC,
+        NameScopeDebugTC,
     ]
     loader = unittest.TestLoader()
     loadedTcs = [loader.loadTestsFromTestCase(tc) for tc in tcs]
