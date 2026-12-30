@@ -5,11 +5,13 @@ import unittest
 from unittest.runner import TextTestRunner
 
 from tests.fromJsonToHdl_test import FromJsonToHdlTC
+from tests.bit_vector_width_test import BitVectorWidthTC
 
 
 def main_test_suite():
     tcs = [
         FromJsonToHdlTC,
+        BitVectorWidthTC,
     ]
     loader = unittest.TestLoader()
     loadedTcs = [loader.loadTestsFromTestCase(tc) for tc in tcs]

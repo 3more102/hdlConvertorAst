@@ -1,6 +1,7 @@
 from enum import Enum
 from typing import Dict, Union, Tuple, List
 from hdlConvertorAst.hdlAst._bases import iHdlObj,iHdlObjWithName
+from hdlConvertorAst.hdlAst._expr import HdlValueInt
 
 HdlTypeStr = str
 # Verilog real
@@ -79,10 +80,10 @@ class HdlTypeBitsDef(iHdlTypeDef):
         self.states = 2
 
     def width(self):
-        if self.msb >= self.lsb:
-            return self.msb - self.lsb
-        else:
-            return self.lsb - self.msb
+        """Number of bits between inclusive constant bounds."""
+        msb = self.msb.val if isinstance(self.msb, HdlValueInt) else self.msb
+        lsb = self.lsb.val if isinstance(self.lsb, HdlValueInt) else self.lsb
+        return abs(msb - lsb) + 1
 
     def __hash__(self):
         return hash((self.msb, self.lsb, self.signed, self.is_bigendian))
