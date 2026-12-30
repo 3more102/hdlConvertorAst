@@ -297,6 +297,7 @@ class ToVhdl2008Stm(ToVhdl2008Expr):
         self.visit_doc(o)
         w = self.out.write
         w("WAIT")
+        has_sensitivity = False
         for e in o.val:
             if isinstance(e, HdlOp) and e.fn == HdlOpType.MUL:
                 # wait for time
@@ -308,8 +309,9 @@ class ToVhdl2008Stm(ToVhdl2008Expr):
             #  wait until
             else:
                 # wait on event
-                w(" ON ")
+                w(", " if has_sensitivity else " ON ")
                 self.visit_iHdlExpr(e)
+                has_sensitivity = True
 
         w(";\n")
 

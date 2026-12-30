@@ -63,6 +63,27 @@ class FromJsonToHdlTC(unittest.TestCase):
         ToSystemc: (".systemc.json", ".cpp"),
     }
 
+    def test_vhdl_wait_sensitivity_list(self):
+        from hdlConvertorAst.parse_hdlConvertor_json import parse_hdlConvertor_json
+        from hdlConvertorAst.to.json import ToJson
+
+        for signals in ([], ["a"], ["a", "b"], ["a", "b", "c"]):
+            for timeout in (False, True):
+                with self.subTest(signals=signals, timeout=timeout):
+                    values = list(signals)
+                    expected = "WAIT"
+                    if signals:
+                        expected += " ON " + ", ".join(signals)
+                    if timeout:
+                        values.append({"__class__": "HdlOp", "fn": "MUL", "ops": [4, "ns"]})
+                        expected += " FOR 4 ns"
+                    ctx = parse_hdlConvertor_json([{"__class__": "HdlStmWait", "val": values}])
+                    expected += ";\n"
+                    for context in (ctx, parse_hdlConvertor_json(ToJson().visit_HdlContext(ctx))):
+                        out = StringIO()
+                        ToVhdl2008(out).visit_iHdlStatement(context.objs[0])
+                        self.assertEqual(out.getvalue(), expected)
+
     def check_file(self, name, to_hdl_cls):
         """
         Load AST from json and convert it to target language
