@@ -2,6 +2,7 @@ import re
 from typing import Optional
 
 from hdlConvertorAst.py_ver_compatibility import is_str
+from hdlConvertorAst.hdlAst import HdlValueId
 
 
 class LanguageKeyword(object):
@@ -74,6 +75,11 @@ class NameScope(dict):
     RE_NON_ID_CHAR = re.compile('[^A-Za-z_$0-9]', re.MULTILINE)
     RE_LETTER = re.compile("[A-Za-z]")
 
+    @staticmethod
+    def _name_text(name):
+        # AST declaration names may be HdlValueId or plain strings.
+        return name.val if isinstance(name, HdlValueId) else name
+
     @classmethod
     def _sanitize_name(self, suggested_name: str) -> str:
         name = self.RE_NON_ID_CHAR.sub("_", suggested_name)
@@ -136,6 +142,7 @@ class NameScope(dict):
     # @internal
     def register_name(self, name: str, obj):
 
+        name = self._name_text(name)
         if self.ignorecase:
             _name = name.lower()
         else:
@@ -163,12 +170,14 @@ class NameScope(dict):
             raise NameOccupiedErr(self, name, o)
 
     def get_child(self, name):
+        name = self._name_text(name)
         assert is_str(name), name
         if self.ignorecase:
             name = name.lower()
         return self.children[name]
 
     def level_push(self, name):
+        name = self._name_text(name)
         assert is_str(name), name
         if self.ignorecase:
             name = name.lower()
@@ -199,6 +208,7 @@ class NameScope(dict):
 
         :return: str
         """
+        suggested_name = self._name_text(suggested_name)
         assert is_str(suggested_name), suggested_name
         suggested_name = self._sanitize_name(suggested_name)
         if not suggested_name.endswith("_"):
@@ -249,6 +259,7 @@ class NameScope(dict):
         return cntr_val
 
     def get_object_and_scope_by_name(self, name):
+        name = self._name_text(name)
         assert is_str(name), name
         if self.ignorecase:
             name = name.lower()
