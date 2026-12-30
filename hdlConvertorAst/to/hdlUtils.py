@@ -148,7 +148,7 @@ def bit_string(v: int, width: int, vld_mask:Optional[int]=None):
             # hex with some "x"
             base = 16
             for i in range(width - 4, -1, -4):
-                mask = (1 << i)
+                mask = (0xF << i)
                 maskNibble = vld_mask & mask
                 if maskNibble:
                     vNibble = v & mask

@@ -5,11 +5,13 @@ import unittest
 from unittest.runner import TextTestRunner
 
 from tests.fromJsonToHdl_test import FromJsonToHdlTC
+from tests.test_masked_bit_string import MaskedBitStringTC
 
 
 def main_test_suite():
     tcs = [
         FromJsonToHdlTC,
+        MaskedBitStringTC,
     ]
     loader = unittest.TestLoader()
     loadedTcs = [loader.loadTestsFromTestCase(tc) for tc in tcs]
