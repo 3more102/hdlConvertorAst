@@ -1,5 +1,5 @@
 from hdlConvertorAst.hdlAst import HdlOpType, HdlStmWait, HdlStmBlock,\
-    HdlStmProcessTriggerConstrain
+    HdlStmProcessTriggerConstrain, HdlStmBlockJoinType
 from hdlConvertorAst.to.hdlUtils import Indent, iter_with_last
 from hdlConvertorAst.to.verilog.expr import ToVerilog2005Expr
 
@@ -71,11 +71,13 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
         w = self.out.write
         skip_body = False
         if sens is None and proc.trigger_constrain is None:
+            original_block = body if isinstance(body, HdlStmBlock) else None
             if isinstance(body, HdlStmWait):
                 skip_body = True
                 wait = body
                 body = []
             elif (isinstance(body, HdlStmBlock)
+                    and body.join_t is HdlStmBlockJoinType.SEQ
                     and body.body
                     and isinstance(body.body[0], HdlStmWait)):
                 wait = body.body[0]
@@ -100,6 +102,9 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
                 self.visit_iHdlExpr(wait.val[0])
             _body = HdlStmBlock()
             _body.body = body
+            if original_block is not None and original_block.join_t is not HdlStmBlockJoinType.SEQ:
+                _body.join_t = original_block.join_t
+                _body.labels = original_block.labels
             body = _body
         else:
             tr = proc.trigger_constrain
@@ -137,7 +142,8 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
         """
         w = self.out.write
         if isinstance(stm, HdlStmBlock):
-            if len(stm.body) == 1 and not stm.labels:
+            if (stm.join_t is HdlStmBlockJoinType.SEQ
+                    and len(stm.body) == 1 and not stm.labels):
                 stm = stm.body[0]
             else:
                 w(" ")
@@ -156,7 +162,13 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
         if o.in_preproc:
             w("generate ")
 
-        w("begin")
+        block_start, block_end = {
+            HdlStmBlockJoinType.SEQ: ("begin", "end"),
+            HdlStmBlockJoinType.PAR_JOIN: ("fork", "join"),
+            HdlStmBlockJoinType.PAR_JOIN_ANY: ("fork", "join_any"),
+            HdlStmBlockJoinType.PAR_JOIN_NONE: ("fork", "join_none"),
+        }[o.join_t]
+        w(block_start)
         if o.labels:
             w(": ")
             w(o.labels[0])
@@ -168,7 +180,7 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
                     w(";\n")
                 else:
                     w("\n")
-        w("end")
+        w(block_end)
         if o.in_preproc:
             w(" endgenerate")
         return False
