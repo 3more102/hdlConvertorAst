@@ -1,4 +1,4 @@
-from hdlConvertorAst.hdlAst import HdlOpType, HdlStmWait, HdlStmBlock,\
+from hdlConvertorAst.hdlAst import HdlOp, HdlOpType, HdlStmWait, HdlStmBlock,\
     HdlStmProcessTriggerConstrain
 from hdlConvertorAst.to.hdlUtils import Indent, iter_with_last
 from hdlConvertorAst.to.verilog.expr import ToVerilog2005Expr
@@ -95,9 +95,8 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
             else:
                 if self.top_stm is proc:
                     w("always ")
-                w("#")
                 assert len(wait.val) == 1
-                self.visit_iHdlExpr(wait.val[0])
+                self.visit_time_delay(wait.val[0])
             _body = HdlStmBlock()
             _body.body = body
             body = _body
@@ -223,8 +222,12 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
         self.visit_doc(o)
         w = self.out.write
         ts = self.top_stm
-        if not self.is_in_loop_spec and (ts is o or (ts is not None and ts.in_preproc)):
+        is_continuous = not self.is_in_loop_spec and (ts is o or (ts is not None and ts.in_preproc))
+        if is_continuous:
             w("assign ")
+            if o.time_delay is not None:
+                self.visit_time_delay(o.time_delay)
+                w(" ")
             self.visit_iHdlExpr(o.dst)
             w(" = ")
         else:
@@ -234,9 +237,8 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
             else:
                 w(" <= ")
 
-        if o.time_delay is not None:
-            w("#")
-            self.visit_iHdlExpr(o.time_delay)
+        if o.time_delay is not None and not is_continuous:
+            self.visit_time_delay(o.time_delay)
             w(" ")
         if o.event_delay is not None:
             w("@")
@@ -290,6 +292,17 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
         w("endcase")
         return False
 
+    def visit_time_delay(self, delay):
+        """Print a delay control; compound delay expressions require parentheses."""
+        w = self.out.write
+        w("#")
+        if isinstance(delay, HdlOp):
+            w("(")
+            self.visit_iHdlExpr(delay)
+            w(")")
+        else:
+            self.visit_iHdlExpr(delay)
+
     def visit_HdlStmWait(self, o):
         """
         :type o: HdlStmWait
@@ -297,10 +310,8 @@ class ToVerilog2005Stm(ToVerilog2005Expr):
         :return: True if requires ;\\n after end
         """
         self.visit_doc(o)
-        w = self.out.write
-        w("#")
         assert len(o.val) == 1, o.val
-        self.visit_iHdlExpr(o.val[0])
+        self.visit_time_delay(o.val[0])
         return True
 
     def visit_HdlStmFor(self, o):
