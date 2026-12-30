@@ -75,6 +75,10 @@ class ToVerilog2005(ToVerilog2005Stm):
         if is_array:
             self.visit_type_array_part(t)
 
+        if p.value is not None:
+            w(" = ")
+            self.visit_iHdlExpr(p.value)
+
     def visit_HdlIdDef(self, var):
         """
         :type var: HdlIdDef
