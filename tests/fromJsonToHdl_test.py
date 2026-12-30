@@ -63,6 +63,35 @@ class FromJsonToHdlTC(unittest.TestCase):
         ToSystemc: (".systemc.json", ".cpp"),
     }
 
+    def test_vhdl_while_condition(self):
+        from hdlConvertorAst.parse_hdlConvertor_json import parse_hdlConvertor_json
+        from hdlConvertorAst.to.json import ToJson
+
+        for cond, expected in [
+            ("keep_going", "WHILE keep_going LOOP"),
+            ("false", "WHILE false LOOP"),
+            ({"__class__": "HdlOp", "fn": "LT", "ops": ["i", 8]},
+             "WHILE i < 8 LOOP"),
+            ("True", "LOOP"),
+        ]:
+            for label in (None, "scan_loop"):
+                for block in (False, True):
+                    with self.subTest(cond=cond, label=label, block=block):
+                        body = {"__class__": "HdlStmNop"}
+                        if block:
+                            body = {"__class__": "HdlStmBlock", "body": [body, body]}
+                        loop = {"__class__": "HdlStmWhile", "cond": cond, "body": body}
+                        if label:
+                            loop["labels"] = [{"__class__": "str", "val": label}]
+                        ctx = parse_hdlConvertor_json([loop])
+                        for context in (ctx, parse_hdlConvertor_json(ToJson().visit_HdlContext(ctx))):
+                            out = StringIO()
+                            ToVhdl2008(out).visit_iHdlStatement(context.objs[0])
+                            prefix = (label + ": ") if label else ""
+                            self.assertEqual(out.getvalue().splitlines()[0], prefix + expected)
+                            self.assertEqual(out.getvalue().count("NULL;"), 2 if block else 1)
+                            self.assertEqual(out.getvalue().splitlines()[-1], "END LOOP;")
+
     def check_file(self, name, to_hdl_cls):
         """
         Load AST from json and convert it to target language

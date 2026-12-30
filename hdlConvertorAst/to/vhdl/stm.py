@@ -1,5 +1,5 @@
 from hdlConvertorAst.hdlAst import iHdlStatement, HdlStmCaseType, HdlIdDef, \
-    HdlOp, HdlOpType, HdlStmBlock, HdlFunctionDef
+    HdlOp, HdlOpType, HdlStmBlock, HdlFunctionDef, HdlValueId
 from hdlConvertorAst.to.hdlUtils import iter_with_last, Indent, UnIndent
 from hdlConvertorAst.to.vhdl.expr import ToVhdl2008Expr
 
@@ -336,6 +336,13 @@ class ToVhdl2008Stm(ToVhdl2008Expr):
         if o.labels:
             w(o.labels[0])
             w(": ")
+        # The VHDL parser represents an unconditional loop by a True id.
+        # Other conditions must be emitted, otherwise a finite loop can
+        # become an unconditional one.
+        if not isinstance(o.cond, HdlValueId) or o.cond.val != "True":
+            w("WHILE ")
+            self.visit_iHdlExpr(o.cond)
+            w(" ")
         w("LOOP\n")
         with Indent(self.out):
             if not o.in_preproc and isinstance(o.body, HdlStmBlock):
